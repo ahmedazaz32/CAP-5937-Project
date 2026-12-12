@@ -111,80 +111,30 @@ results/                    candidates, labels, features, models, test results a
 
 ## Running it
 
-Setup:
-
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt
 ```
 
-The raw downloads (about 1.8 GB) and the databases (about 220 MB) are not in the repo.
-To rebuild them:
+The databases are not in the repo. To build them, download the source files into `data/raw/`:
+
+- Flights: the 12 monthly 2025 files from `https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_<month>.zip`, plus the `L_UNIQUE_CARRIERS` and `L_AIRPORT` lookup tables from transtats.bts.gov
+- Movies: `title.basics`, `title.ratings`, `title.crew`, `title.principals` and `name.basics` from https://datasets.imdbws.com (the experiments used the 2026-12-07 files)
 
 ```bash
-# flights: 12 monthly files for 2025 plus two lookup tables
-mkdir -p data/raw/bts data/raw/bts_lookup
-for m in $(seq 1 12); do
-  curl -sSL -o "data/raw/bts/ontime_2025_$(printf %02d $m).zip" \
-    "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_2025_${m}.zip"
-done
-curl -sSL -o data/raw/bts_lookup/L_UNIQUE_CARRIERS.csv "https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_haVdhR_PNeeVRef"
-curl -sSL -o data/raw/bts_lookup/L_AIRPORT.csv "https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_NVecbeg"
-.venv/bin/python src/build_flights.py data/raw/bts data/raw/bts_lookup data/db/flights.db
-
-# NBA
-.venv/bin/python src/download_nba.py data/raw/nba
-.venv/bin/python src/build_nba.py data/raw/nba data/db/nba.db
-
-# movies
-mkdir -p data/raw/imdb
-for f in title.basics title.ratings title.crew title.principals name.basics; do
-  curl -sSL -o "data/raw/imdb/$f.tsv.gz" "https://datasets.imdbws.com/$f.tsv.gz"
-done
-.venv/bin/python src/build_movies.py data/raw/imdb data/db/movies.db
+python src/build_flights.py data/raw/bts data/raw/bts_lookup data/db/flights.db
+python src/download_nba.py data/raw/nba && python src/build_nba.py data/raw/nba data/db/nba.db
+python src/build_movies.py data/raw/imdb data/db/movies.db
 ```
 
-IMDb updates its files every day, so a movies database rebuilt later will have slightly
-different ratings and vote counts. The experiments used the 2026-12-07 download.
-
-Main pipeline (`python` = `.venv/bin/python`):
+Main steps (candidate queries are generated with the notebooks in `notebooks/` on Colab):
 
 ```bash
 python src/generate_questions.py data/questions/questions.jsonl
-python src/prompts.py
-# candidates: run notebooks/colab_generate_candidates.ipynb on Colab, copy the output to results/candidates/
 python src/label_candidates.py results/candidates/qwen2.5-coder-3b.jsonl results/labels/qwen2.5-coder-3b.jsonl
 python src/features.py results/labels/qwen2.5-coder-3b.jsonl results/features/qwen2.5-coder-3b.csv
 python src/train_verifiers.py results/features/qwen2.5-coder-3b.csv results/verifier
-python src/cv_analysis.py results/features/qwen2.5-coder-3b.csv results/verifier
 python src/fit_final_verifiers.py results/features/qwen2.5-coder-3b.csv results/verifier
 python src/final_test.py results/features/qwen2.5-coder-3b.csv results/verifier/final_models results/final_test
-```
-
-Self-correction with the 32B model (needs an OpenRouter key in an environment variable,
-see the docstring of `generate_candidates.py`), then:
-
-```bash
-python src/label_candidates.py results/candidates/qwen2.5-coder-32b.jsonl results/labels/qwen2.5-coder-32b.jsonl
 python src/self_correction.py results/self_correction
-```
-
-LoRA: run `notebooks/colab_lora_sft.ipynb` on Colab, copy the candidates to
-`results/candidates/qwen2.5-coder-3b-sft.jsonl`, then label them, build features, and run:
-
-```bash
-python src/final_test.py results/features/qwen2.5-coder-3b-sft.csv results/verifier/final_models results/final_test_sft --train-features results/features/qwen2.5-coder-3b.csv
-python src/compare_lora.py results/final_test results/final_test_sft results/lora_comparison
-```
-
-Figures and the hyperparameter table:
-
-```bash
-python src/strict_check.py results/final_test
-python src/hyperparameter_table.py
 python src/make_figures.py results/figures
 ```
-
-## Related work
-
-- A. Ni et al., "LEVER: Learning to Verify Language-to-Code Generation with Execution," ICML 2023.
-- X. Wang et al., "Self-Consistency Improves Chain of Thought Reasoning in Language Models," ICLR 2023 (majority vote baseline).
