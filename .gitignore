@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+data/db/*.db
+data/raw/
+results/tmp/
+src/build_epl.py
+src/templates_epl.py
