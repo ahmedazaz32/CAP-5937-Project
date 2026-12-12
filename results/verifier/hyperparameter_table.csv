@@ -1,0 +1,7 @@
+model,settings_tried,n_settings,chosen_setting,cv_accuracy_chosen_pct,worst_setting_pct,best_setting_pct
+Logistic regression,"C: 0.01, 0.1, 1, 10",4,C = 10,61.25,60.5,61.25
+Random forest,"max depth: 6, 12, no limit; min samples per leaf: 1, 5",6,"max depth 12, min samples per leaf 5",62.25,61.25,62.25
+XGBoost,"max depth: 3, 5; learning rate: 0.03, 0.1; trees: 200, 400",8,"max depth 3, learning rate 0.03, 400 trees",63.5,61.25,63.5
+LightGBM,"leaves: 7, 15; learning rate: 0.03, 0.1; trees: 200, 400",8,"15 leaves, learning rate 0.03, 200 trees",62.5,60.75,62.5
+MLP,"hidden layers: (32), (64, 32); alpha: 0.0001, 0.01, 1",6,"hidden layers (64, 32), alpha 1",62.75,60.25,62.75
+Majority vote (no training),,,,58.5,,
