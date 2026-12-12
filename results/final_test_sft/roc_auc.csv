@@ -1,0 +1,11 @@
+test_set,verifier,roc_auc
+in_domain,logistic_regression,0.7967273254849943
+in_domain,random_forest,0.80897016058059
+in_domain,xgboost,0.8868880973942324
+in_domain,lightgbm,0.8892484981442037
+in_domain,mlp,0.8482352397229699
+out_of_domain,logistic_regression,0.9390487050061518
+out_of_domain,random_forest,0.896018768359194
+out_of_domain,xgboost,0.8795096241904752
+out_of_domain,lightgbm,0.896405407043705
+out_of_domain,mlp,0.9451792217749665
