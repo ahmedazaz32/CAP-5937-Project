@@ -1,0 +1,75 @@
+CREATE TABLE airlines (
+  carrier_code TEXT PRIMARY KEY,  -- two-character code, e.g. 'DL', 'WN', 'B6'
+  airline_name TEXT NOT NULL      -- e.g. 'Delta Air Lines Inc.', 'Southwest Airlines Co.'
+);
+
+/* 3 example rows from airlines:
+carrier_code | airline_name
+AA | American Airlines Inc.
+AS | Alaska Airlines Inc.
+B6 | JetBlue Airways
+*/
+
+CREATE TABLE airports (
+  airport_code TEXT PRIMARY KEY,  -- three-letter code, e.g. 'MCO'
+  airport_name TEXT NOT NULL,     -- e.g. 'Orlando International'
+  city TEXT NOT NULL,             -- e.g. 'Orlando'
+  state_code TEXT NOT NULL,       -- e.g. 'FL'
+  state_name TEXT NOT NULL        -- e.g. 'Florida'
+);
+
+/* 3 example rows from airports:
+airport_code | airport_name | city | state_code | state_name
+ABE | Lehigh Valley International | Allentown/Bethlehem/Easton | PA | Pennsylvania
+ABQ | Albuquerque International Sunport | Albuquerque | NM | New Mexico
+ACY | Atlantic City International | Atlantic City | NJ | New Jersey
+*/
+
+CREATE TABLE cancellation_reasons (
+  code TEXT PRIMARY KEY,          -- 'A', 'B', 'C' or 'D'
+  reason TEXT NOT NULL            -- 'Carrier', 'Weather', 'National Air System', 'Security'
+);
+
+/* 3 example rows from cancellation_reasons:
+code | reason
+A | Carrier
+B | Weather
+C | National Air System
+*/
+
+CREATE TABLE flights (            -- one row per scheduled 2025 domestic flight to or from a Florida airport
+  flight_id INTEGER PRIMARY KEY,
+  flight_date TEXT NOT NULL,      -- YYYY-MM-DD
+  day_of_week INTEGER NOT NULL,   -- 1 = Monday ... 7 = Sunday
+  carrier_code TEXT NOT NULL REFERENCES airlines(carrier_code),
+  flight_number INTEGER NOT NULL,
+  tail_number TEXT,               -- aircraft registration, e.g. 'N104NN'
+  origin TEXT NOT NULL REFERENCES airports(airport_code),
+  dest TEXT NOT NULL REFERENCES airports(airport_code),
+  sched_dep_time TEXT,            -- scheduled departure, local time as 'HHMM', e.g. '0659'
+  dep_time TEXT,                  -- actual departure, local 'HHMM'; NULL if cancelled before departure
+  dep_delay REAL,                 -- minutes late leaving the gate (negative = early); NULL if cancelled
+  taxi_out REAL,                  -- minutes
+  taxi_in REAL,                   -- minutes
+  sched_arr_time TEXT,            -- scheduled arrival, local 'HHMM'
+  arr_time TEXT,                  -- actual arrival, local 'HHMM'
+  arr_delay REAL,                 -- minutes late arriving (negative = early); NULL if cancelled or diverted
+  arr_delayed_15 INTEGER,         -- 1 if arrived 15+ minutes late, 0 if not; NULL if cancelled or diverted
+  cancelled INTEGER NOT NULL,     -- 1 cancelled, 0 not
+  cancellation_code TEXT REFERENCES cancellation_reasons(code),  -- NULL unless cancelled
+  diverted INTEGER NOT NULL,      -- 1 diverted, 0 not
+  air_time REAL,                  -- minutes in the air
+  distance REAL NOT NULL,         -- miles
+  carrier_delay REAL,             -- minutes of arrival delay caused by the airline; recorded only when arr_delay >= 15
+  weather_delay REAL,             -- minutes caused by weather; recorded only when arr_delay >= 15
+  nas_delay REAL,                 -- minutes caused by the National Air System; recorded only when arr_delay >= 15
+  security_delay REAL,            -- minutes caused by security; recorded only when arr_delay >= 15
+  late_aircraft_delay REAL        -- minutes caused by a late incoming aircraft; recorded only when arr_delay >= 15
+);
+
+/* 3 example rows from flights:
+flight_id | flight_date | day_of_week | carrier_code | flight_number | tail_number | origin | dest | sched_dep_time | dep_time | dep_delay | taxi_out | taxi_in | sched_arr_time | arr_time | arr_delay | arr_delayed_15 | cancelled | cancellation_code | diverted | air_time | distance | carrier_delay | weather_delay | nas_delay | security_delay | late_aircraft_delay
+1 | 2025-01-01 | 3 | F9 | 1114 | N301FR | DEN | TPA | 0029 | 0026 | -3.0 | 30.0 | 15.0 | 0553 | 0602 | 9.0 | 0 | 0 | NULL | 0 | 171.0 | 1506.0 | NULL | NULL | NULL | NULL | NULL
+2 | 2025-01-01 | 3 | AA | 1313 | N326RP | LAX | MIA | 0052 | 0113 | 21.0 | 22.0 | 8.0 | 0851 | 0858 | 7.0 | 0 | 0 | NULL | 0 | 255.0 | 2342.0 | NULL | NULL | NULL | NULL | NULL
+3 | 2025-01-01 | 3 | AA | 1193 | N955XV | LAS | MIA | 0054 | 0049 | -5.0 | 11.0 | 14.0 | 0834 | 0807 | -27.0 | 0 | 0 | NULL | 0 | 233.0 | 2174.0 | NULL | NULL | NULL | NULL | NULL
+*/

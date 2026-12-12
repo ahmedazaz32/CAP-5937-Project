@@ -1,0 +1,110 @@
+{
+ "nba_team_wins": {
+  "sql": "SELECT COUNT(*) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season' AND s.won = 1",
+  "note": ""
+ },
+ "nba_venue_wins": {
+  "sql": "SELECT COUNT(*) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season' AND s.won = 1\nAND s.is_home = {home} AND g.neutral_site = 0",
+  "note": "Excluded neutral-site games (Paris/Mexico City/NBA Cup semis) from both home and road wins, since they are not truly at home or on the road. Without that filter, use only s.is_home = {home}. The filter does not change any of the 3 example answers."
+ },
+ "nba_team_per_game": {
+  "sql": "SELECT ROUND(AVG(s.{stat}), 1) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": ""
+ },
+ "nba_team_leader": {
+  "sql": "SELECT full_name FROM (\nSELECT p.full_name, SUM(ps.{stat}) AS tot, RANK() OVER (ORDER BY SUM(ps.{stat}) DESC) AS rk\nFROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN teams t ON t.team_id = ps.team_id JOIN players p ON p.player_id = ps.player_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'\nGROUP BY ps.player_id) WHERE rk = 1",
+  "note": "Counts only the player's games for that team (a traded player's stats with other teams are left out). Returns every player tied for first."
+ },
+ "nba_per_game_leader": {
+  "sql": "SELECT full_name FROM (\nSELECT p.full_name, 1.0 * SUM(ps.{stat}) / COUNT(*) AS avg_stat, RANK() OVER (ORDER BY 1.0 * SUM(ps.{stat}) / COUNT(*) DESC) AS rk\nFROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season'\nGROUP BY ps.player_id HAVING COUNT(*) >= {n}) WHERE rk = 1",
+  "note": "Games played = every player_game_stats row (including 0-minute appearances), summed across all teams the player played for that season. Returns every player tied for first."
+ },
+ "nba_player_playoff_total": {
+  "sql": "SELECT COALESCE(SUM(ps.{stat}), 0) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE p.full_name = '{player}' AND g.season = '{season}' AND g.season_type = 'Playoffs'",
+  "note": "Returns 0 (not NULL) if the player had no playoff games."
+ },
+ "nba_team_total_leader": {
+  "sql": "SELECT full_name FROM (\nSELECT t.full_name, SUM(s.{stat}) AS tot, RANK() OVER (ORDER BY SUM(s.{stat}) DESC) AS rk\nFROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season'\nGROUP BY s.team_id) WHERE rk = 1",
+  "note": "Uses season totals from team_game_stats. Returns every team tied for first."
+ },
+ "nba_highest_combined_score": {
+  "sql": "SELECT MAX(g.home_points + g.away_points) FROM games g JOIN teams t ON t.team_id IN (g.home_team_id, g.away_team_id)\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": ""
+ },
+ "nba_games_between": {
+  "sql": "SELECT COUNT(*) FROM games g JOIN teams h ON h.team_id = g.home_team_id JOIN teams a ON a.team_id = g.away_team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season'\nAND ((h.full_name = '{t1}' AND a.full_name = '{t2}') OR (h.full_name = '{t2}' AND a.full_name = '{t1}'))",
+  "note": "Regular season includes NBA Cup group and knockout games stored as Regular Season."
+ },
+ "nba_player_shooting_pct": {
+  "sql": "SELECT ROUND(100.0 * SUM(ps.{made}) / SUM(ps.{att}), 1) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE p.full_name = '{player}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": "Season totals across all teams the player played for."
+ },
+ "nba_conference_record_extreme": {
+  "sql": "SELECT full_name FROM (\nSELECT t.full_name, SUM(s.won) AS wins, RANK() OVER (ORDER BY SUM(s.won) {dir}) AS rk\nFROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season' AND t.conference = '{conf}'\nGROUP BY s.team_id) WHERE rk = 1",
+  "note": "Returns every team tied for most or fewest wins."
+ },
+ "nba_player_threshold_games": {
+  "sql": "SELECT COUNT(*) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE p.full_name = '{player}' AND g.season = '{season}' AND g.season_type = 'Regular Season' AND ps.{stat} >= {n}",
+  "note": "Reads 'N or more' as >= N. Counts games for every team the player played for."
+ },
+ "nba_team_double_doubles": {
+  "sql": "SELECT full_name FROM (\nSELECT p.full_name, COUNT(*) AS dd, RANK() OVER (ORDER BY COUNT(*) DESC) AS rk\nFROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN teams t ON t.team_id = ps.team_id JOIN players p ON p.player_id = ps.player_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'\nAND ((ps.points >= 10) + (ps.reb >= 10) + (ps.ast >= 10) + (ps.stl >= 10) + (ps.blk >= 10)) >= 2\nGROUP BY ps.player_id) WHERE rk = 1",
+  "note": "Counts only games played for that team. Triple-doubles count as double-doubles. Returns every player tied for first."
+ },
+ "nba_avg_win_margin": {
+  "sql": "SELECT ROUND(AVG(s.plus_minus), 1) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season' AND s.won = 1\nAND s.is_home = (CASE WHEN '{side}' = 'home' THEN 1 ELSE 0 END) AND g.neutral_site = 0",
+  "note": "Margin = team points minus opponent points (team plus_minus; I checked it equals the score difference). Excluded neutral-site games from home and road wins, as in nba_venue_wins."
+ },
+ "nba_points_allowed_extreme": {
+  "sql": "SELECT full_name FROM (\nSELECT t.full_name, AVG(o.points) AS allowed, RANK() OVER (ORDER BY AVG(o.points) {dir}) AS rk\nFROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id <> s.team_id\nJOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season'\nGROUP BY s.team_id) WHERE rk = 1",
+  "note": "Opponent points per game, averaged over all regular-season games. Returns every team tied."
+ },
+ "nba_team_playoff_wins": {
+  "sql": "SELECT COUNT(*) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Playoffs' AND s.won = 1",
+  "note": "Play-in games are not in the data (playoff game counts match the real playoffs without the play-in)."
+ },
+ "nba_single_game_max": {
+  "sql": "SELECT MAX(ps.{stat}) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id\nWHERE g.season = '{season}' AND g.season_type = '{stype}'",
+  "note": ""
+ },
+ "nba_distinct_players_team": {
+  "sql": "SELECT COUNT(DISTINCT ps.player_id) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN teams t ON t.team_id = ps.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": "Any player_game_stats row counts as an appearance, including 0-minute rows."
+ },
+ "nba_division_winner": {
+  "sql": "SELECT full_name FROM (\nSELECT t.full_name, SUM(s.won) AS wins, RANK() OVER (ORDER BY SUM(s.won) DESC) AS rk\nFROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season' AND t.division = '{division}'\nGROUP BY s.team_id) WHERE rk = 1",
+  "note": "Uses raw win totals with no tiebreakers. Returns every team tied for first."
+ },
+ "nba_player_per_game": {
+  "sql": "SELECT ROUND(1.0 * SUM(ps.{stat}) / COUNT(*), 1) FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE p.full_name = '{player}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": "Averaged over every game the player appeared in (including 0-minute rows), across all of that season's teams."
+ },
+ "nba_team_single_game_extreme": {
+  "sql": "SELECT {agg}(s.points) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": ""
+ },
+ "nba_team_season_total": {
+  "sql": "SELECT SUM(s.{stat}) FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE t.full_name = '{team}' AND g.season = '{season}' AND g.season_type = 'Regular Season'",
+  "note": "'field goals' read as fgm, which includes three-pointers, as the column comment says."
+ },
+ "nba_players_over_points": {
+  "sql": "SELECT p.full_name FROM player_game_stats ps JOIN games g ON g.game_id = ps.game_id JOIN players p ON p.player_id = ps.player_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season'\nGROUP BY ps.player_id HAVING SUM(ps.points) >= {n}",
+  "note": "Season totals across all teams the player played for."
+ },
+ "nba_neutral_site_dates": {
+  "sql": "SELECT DISTINCT g.game_date FROM games g\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season' AND g.neutral_site = 1 ORDER BY g.game_date",
+  "note": "DISTINCT dates: the two NBA Cup semifinals on the same day appear once."
+ },
+ "nba_home_win_pct": {
+  "sql": "SELECT ROUND(100.0 * SUM(g.home_points > g.away_points) / COUNT(*), 1) FROM games g\nWHERE g.season = '{season}' AND g.season_type = '{stype}' AND g.neutral_site = 0",
+  "note": "Excluded neutral-site games because no team has real home court there. Including them, under the official home designation, gives the same rounded value for all 3 regular seasons. Playoffs have no neutral-site games."
+ },
+ "nba_road_wins_leader": {
+  "sql": "SELECT full_name FROM (\nSELECT t.full_name, SUM(s.won) AS wins, RANK() OVER (ORDER BY SUM(s.won) DESC) AS rk\nFROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id\nWHERE g.season = '{season}' AND g.season_type = 'Regular Season' AND t.conference = '{conf}'\nAND s.is_home = 0 AND g.neutral_site = 0\nGROUP BY s.team_id) WHERE rk = 1",
+  "note": "Excluded neutral-site games from road wins, as in nba_venue_wins. Returns every team tied for first."
+ },
+ "nba_head_to_head_wins": {
+  "sql": "SELECT COUNT(*) FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id <> s.team_id\nJOIN games g ON g.game_id = s.game_id JOIN teams t1 ON t1.team_id = s.team_id JOIN teams t2 ON t2.team_id = o.team_id\nWHERE t1.full_name = '{t1}' AND t2.full_name = '{t2}' AND g.season = '{season}' AND g.season_type = 'Regular Season' AND s.won = 1",
+  "note": ""
+ }
+}

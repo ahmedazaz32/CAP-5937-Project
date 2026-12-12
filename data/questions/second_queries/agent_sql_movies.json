@@ -1,0 +1,78 @@
+{
+ "mv_director_count": {
+  "sql": "SELECT COUNT(DISTINCT c.movie_id)\nFROM credits c JOIN people p ON p.person_id = c.person_id\nWHERE p.name = '{person}' AND c.role = 'director'",
+  "note": "Counts distinct movies (a movie co-directed by two same-named people counts once)."
+ },
+ "mv_director_avg_rating": {
+  "sql": "SELECT ROUND(AVG(m.avg_rating), 2)\nFROM movies m\nWHERE m.movie_id IN (SELECT c.movie_id FROM credits c JOIN people p ON p.person_id = c.person_id\n                     WHERE p.name = '{person}' AND c.role = 'director')",
+  "note": "Simple (unweighted) mean of movies.avg_rating over distinct directed movies; not weighted by num_votes."
+ },
+ "mv_cast_count": {
+  "sql": "SELECT COUNT(DISTINCT c.movie_id)\nFROM credits c JOIN people p ON p.person_id = c.person_id\nWHERE p.name = '{person}' AND c.role IN ('actor', 'actress')",
+  "note": "Cast member = role actor or actress; distinct movies."
+ },
+ "mv_cast_top_movie": {
+  "sql": "WITH pm AS (\n  SELECT DISTINCT m.movie_id, m.title, m.{metric} AS val\n  FROM movies m JOIN credits c ON c.movie_id = m.movie_id JOIN people p ON p.person_id = c.person_id\n  WHERE p.name = '{person}' AND c.role IN ('actor', 'actress')\n)\nSELECT title FROM pm WHERE val = (SELECT MAX(val) FROM pm)",
+  "note": "Uses the {metric} blank as the column name and assumes 'highest' (DESC) as in all examples; if metric_word could be a 'lowest' variant this would be wrong. Returns all titles tied at the maximum rather than an arbitrary one."
+ },
+ "mv_genre_count_year": {
+  "sql": "SELECT COUNT(DISTINCT m.movie_id)\nFROM movies m JOIN movie_genres mg ON mg.movie_id = m.movie_id JOIN genres g ON g.genre_id = mg.genre_id\nWHERE g.genre_name = '{genre}' AND m.release_year = {year}",
+  "note": ""
+ },
+ "mv_genre_avg_runtime_decade": {
+  "sql": "SELECT ROUND(AVG(m.runtime_minutes), 1)\nFROM movies m\nWHERE m.release_year BETWEEN {decade} AND {decade_end}\n  AND m.movie_id IN (SELECT mg.movie_id FROM movie_genres mg JOIN genres g ON g.genre_id = mg.genre_id\n                     WHERE g.genre_name = '{genre}')",
+  "note": "Inclusive year range; AVG ignores NULL runtimes (none exist currently)."
+ },
+ "mv_top_rated_year": {
+  "sql": "SELECT m.title\nFROM movies m\nWHERE m.release_year = {year} AND m.num_votes >= {n}\n  AND m.avg_rating = (SELECT MAX(m2.avg_rating) FROM movies m2 WHERE m2.release_year = {year} AND m2.num_votes >= {n})",
+  "note": "'at least n' => num_votes >= n. Returns all titles tied for the top rating."
+ },
+ "mv_most_voted_genre_year": {
+  "sql": "WITH gm AS (\n  SELECT m.title, m.num_votes\n  FROM movies m JOIN movie_genres mg ON mg.movie_id = m.movie_id JOIN genres g ON g.genre_id = mg.genre_id\n  WHERE g.genre_name = '{genre}' AND m.release_year = {year}\n)\nSELECT title FROM gm WHERE num_votes = (SELECT MAX(num_votes) FROM gm)",
+  "note": "Returns all titles tied for max votes (ties very unlikely)."
+ },
+ "mv_best_genre_decade": {
+  "sql": "WITH gs AS (\n  SELECT g.genre_name, AVG(m.avg_rating) AS r\n  FROM movies m JOIN movie_genres mg ON mg.movie_id = m.movie_id JOIN genres g ON g.genre_id = mg.genre_id\n  WHERE m.release_year BETWEEN {decade} AND {decade_end}\n  GROUP BY g.genre_id, g.genre_name\n  HAVING COUNT(DISTINCT m.movie_id) >= {n}\n)\nSELECT genre_name FROM gs WHERE r = (SELECT MAX(r) FROM gs)",
+  "note": "Average = unweighted mean of movies.avg_rating within the genre and decade; minimum count applies to movies of that genre in that decade (>= n). Returns all tied genres."
+ },
+ "mv_top_billed_cast": {
+  "sql": "SELECT p.name\nFROM credits c JOIN movies m ON m.movie_id = c.movie_id JOIN people p ON p.person_id = c.person_id\nWHERE m.title = '{title}' AND m.release_year = {year}\n  AND c.role IN ('actor', 'actress') AND c.cast_order <= {k}\nORDER BY c.cast_order",
+  "note": "Top k = cast_order 1..k among actor/actress credits (cast_order has no gaps in the data). A few title+year pairs are duplicated in the movies table (Beast 2022, Leo 2023, The Message 1976); for those this returns both films' casts interleaved."
+ },
+ "mv_director_of_movie": {
+  "sql": "SELECT DISTINCT p.name\nFROM credits c JOIN movies m ON m.movie_id = c.movie_id JOIN people p ON p.person_id = c.person_id\nWHERE m.title = '{title}' AND m.release_year = {year} AND c.role = 'director'",
+  "note": "Matches on display title (not original_title) plus release year; returns all directors."
+ },
+ "mv_costar_count": {
+  "sql": "SELECT COUNT(DISTINCT ca.movie_id)\nFROM credits ca JOIN people pa ON pa.person_id = ca.person_id\nJOIN credits cb ON cb.movie_id = ca.movie_id JOIN people pb ON pb.person_id = cb.person_id\nWHERE pa.name = '{a}' AND ca.role IN ('actor', 'actress')\n  AND pb.name = '{b}' AND cb.role IN ('actor', 'actress')",
+  "note": "Both must hold an actor/actress credit in the same movie; distinct movies."
+ },
+ "mv_genre_share_year": {
+  "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN g.genre_name = '{genre}' THEN m.movie_id END)\n             / COUNT(DISTINCT m.movie_id), 1)\nFROM movies m LEFT JOIN movie_genres mg ON mg.movie_id = m.movie_id LEFT JOIN genres g ON g.genre_id = mg.genre_id\nWHERE m.release_year = {year}",
+  "note": "Percentage (0-100), denominator = all movies released that year (distinct movies, not genre-tag rows)."
+ },
+ "mv_long_movies_decade": {
+  "sql": "SELECT COUNT(*)\nFROM movies m\nWHERE m.release_year BETWEEN {decade} AND {decade_end} AND m.runtime_minutes > {n}",
+  "note": "'longer than / over n' => strictly greater than n."
+ },
+ "mv_director_favorite_actor": {
+  "sql": "WITH dm AS (\n  SELECT DISTINCT c.movie_id FROM credits c JOIN people p ON p.person_id = c.person_id\n  WHERE p.name = '{person}' AND c.role = 'director'\n), cnt AS (\n  SELECT c.person_id, p.name, COUNT(DISTINCT c.movie_id) AS n\n  FROM credits c JOIN people p ON p.person_id = c.person_id\n  WHERE c.movie_id IN (SELECT movie_id FROM dm) AND c.role IN ('actor', 'actress')\n    AND p.name <> '{person}'\n  GROUP BY c.person_id, p.name\n)\nSELECT name FROM cnt WHERE n = (SELECT MAX(n) FROM cnt)",
+  "note": "Excludes the director him/herself (wording 2 says 'worked with', which implies someone else); this changes the Robert Redford example (Redford acts in 3 of his own films; without exclusion he would be the answer, with exclusion it is Chris Cooper with 2). Counted by distinct movies, grouped by person_id. Returns all tied names."
+ },
+ "mv_composer_count": {
+  "sql": "SELECT COUNT(DISTINCT c.movie_id)\nFROM credits c JOIN people p ON p.person_id = c.person_id\nWHERE p.name = '{person}' AND c.role = 'composer'",
+  "note": ""
+ },
+ "mv_directors_born_decade": {
+  "sql": "SELECT COUNT(DISTINCT p.person_id)\nFROM people p\nWHERE p.birth_year BETWEEN {decade} AND {decade_end}\n  AND p.person_id IN (SELECT c.person_id FROM credits c WHERE c.role = 'director')",
+  "note": "Distinct person_id (not distinct name, since names are not unique); people with unknown birth year are excluded."
+ },
+ "mv_cast_earliest_movie": {
+  "sql": "WITH pm AS (\n  SELECT DISTINCT m.movie_id, m.title, m.release_year\n  FROM movies m JOIN credits c ON c.movie_id = m.movie_id JOIN people p ON p.person_id = c.person_id\n  WHERE p.name = '{person}' AND c.role IN ('actor', 'actress') AND m.release_year IS NOT NULL\n)\nSELECT title FROM pm WHERE release_year = (SELECT MIN(release_year) FROM pm)",
+  "note": "Only release_year is available (no full date), so films sharing the earliest year are all returned as ties rather than picking one arbitrarily."
+ },
+ "mv_two_genres_count": {
+  "sql": "SELECT COUNT(*)\nFROM movies m\nWHERE m.movie_id IN (SELECT mg.movie_id FROM movie_genres mg JOIN genres g ON g.genre_id = mg.genre_id WHERE g.genre_name = '{g1}')\n  AND m.movie_id IN (SELECT mg.movie_id FROM movie_genres mg JOIN genres g ON g.genre_id = mg.genre_id WHERE g.genre_name = '{g2}')",
+  "note": "Movies tagged with both genres (possibly with a third genre too)."
+ }
+}

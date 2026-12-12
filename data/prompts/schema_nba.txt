@@ -1,0 +1,113 @@
+CREATE TABLE teams (
+  team_id INTEGER PRIMARY KEY,
+  abbreviation TEXT NOT NULL,   -- e.g. 'BOS', 'ORL'
+  full_name TEXT NOT NULL,      -- e.g. 'Boston Celtics', 'Orlando Magic'
+  nickname TEXT NOT NULL,       -- e.g. 'Celtics'
+  city TEXT NOT NULL,
+  state TEXT NOT NULL,
+  year_founded INTEGER,
+  conference TEXT NOT NULL,     -- 'East' or 'West'
+  division TEXT NOT NULL        -- e.g. 'Atlantic', 'Southeast'
+);
+
+/* 3 example rows from teams:
+team_id | abbreviation | full_name | nickname | city | state | year_founded | conference | division
+1610612737 | ATL | Atlanta Hawks | Hawks | Atlanta | Georgia | 1949 | East | Southeast
+1610612738 | BOS | Boston Celtics | Celtics | Boston | Massachusetts | 1946 | East | Atlantic
+1610612739 | CLE | Cleveland Cavaliers | Cavaliers | Cleveland | Ohio | 1970 | East | Central
+*/
+
+CREATE TABLE players (
+  player_id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,      -- e.g. 'Paolo Banchero'
+  first_name TEXT,
+  last_name TEXT
+);
+
+/* 3 example rows from players:
+player_id | full_name | first_name | last_name
+2544 | LeBron James | LeBron | James
+101108 | Chris Paul | Chris | Paul
+200768 | Kyle Lowry | Kyle | Lowry
+*/
+
+CREATE TABLE games (            -- one row per game, seasons 2023-24 to 2025-26
+  game_id TEXT PRIMARY KEY,
+  season TEXT NOT NULL,         -- e.g. '2024-25' (runs October to June)
+  season_type TEXT NOT NULL,    -- 'Regular Season' or 'Playoffs'
+  game_date TEXT NOT NULL,      -- YYYY-MM-DD
+  home_team_id INTEGER NOT NULL REFERENCES teams(team_id),
+  away_team_id INTEGER NOT NULL REFERENCES teams(team_id),
+  home_points INTEGER NOT NULL,
+  away_points INTEGER NOT NULL,
+  neutral_site INTEGER NOT NULL  -- 1 if played at a neutral venue (international games, NBA Cup semifinals); home team is the official designation
+);
+
+/* 3 example rows from games:
+game_id | season | season_type | game_date | home_team_id | away_team_id | home_points | away_points | neutral_site
+0022300061 | 2023-24 | Regular Season | 2023-10-24 | 1610612743 | 1610612747 | 119 | 107 | 0
+0022300062 | 2023-24 | Regular Season | 2023-10-24 | 1610612744 | 1610612756 | 104 | 108 | 0
+0022300063 | 2023-24 | Regular Season | 2023-10-25 | 1610612766 | 1610612737 | 116 | 110 | 0
+*/
+
+CREATE TABLE team_game_stats (  -- one row per team per game (two rows per game)
+  game_id TEXT NOT NULL REFERENCES games(game_id),
+  team_id INTEGER NOT NULL REFERENCES teams(team_id),
+  is_home INTEGER NOT NULL,     -- 1 if this team was the home team
+  won INTEGER NOT NULL,         -- 1 win, 0 loss
+  points INTEGER,
+  fgm INTEGER,                  -- field goals made (includes three-pointers)
+  fga INTEGER,                  -- field goals attempted
+  fg3m INTEGER,                 -- three-pointers made
+  fg3a INTEGER,                 -- three-pointers attempted
+  ftm INTEGER,                  -- free throws made
+  fta INTEGER,                  -- free throws attempted
+  oreb INTEGER,                 -- offensive rebounds
+  dreb INTEGER,                 -- defensive rebounds
+  reb INTEGER,                  -- total rebounds
+  ast INTEGER,                  -- assists
+  stl INTEGER,                  -- steals
+  blk INTEGER,                  -- blocks
+  tov INTEGER,                  -- turnovers
+  pf INTEGER,                   -- personal fouls
+  plus_minus INTEGER,           -- point margin for this team
+  PRIMARY KEY (game_id, team_id)
+);
+
+/* 3 example rows from team_game_stats:
+game_id | team_id | is_home | won | points | fgm | fga | fg3m | fg3a | ftm | fta | oreb | dreb | reb | ast | stl | blk | tov | pf | plus_minus
+0022300061 | 1610612747 | 0 | 0 | 107 | 41 | 90 | 10 | 29 | 15 | 20 | 13 | 31 | 44 | 23 | 5 | 4 | 12 | 18 | -12
+0022300061 | 1610612743 | 1 | 1 | 119 | 48 | 91 | 14 | 34 | 9 | 12 | 9 | 33 | 42 | 29 | 9 | 6 | 12 | 15 | 12
+0022300062 | 1610612744 | 1 | 0 | 104 | 36 | 101 | 10 | 43 | 22 | 28 | 18 | 31 | 49 | 19 | 11 | 6 | 11 | 23 | -4
+*/
+
+CREATE TABLE player_game_stats (  -- one row per player who appeared in a game
+  game_id TEXT NOT NULL REFERENCES games(game_id),
+  player_id INTEGER NOT NULL REFERENCES players(player_id),
+  team_id INTEGER NOT NULL REFERENCES teams(team_id),
+  minutes INTEGER,
+  points INTEGER,
+  reb INTEGER,
+  ast INTEGER,
+  stl INTEGER,
+  blk INTEGER,
+  tov INTEGER,
+  fgm INTEGER,
+  fga INTEGER,
+  fg3m INTEGER,
+  fg3a INTEGER,
+  ftm INTEGER,
+  fta INTEGER,
+  oreb INTEGER,
+  dreb INTEGER,
+  pf INTEGER,
+  plus_minus INTEGER,           -- team point margin while this player was on the court
+  PRIMARY KEY (game_id, player_id)
+);
+
+/* 3 example rows from player_game_stats:
+game_id | player_id | team_id | minutes | points | reb | ast | stl | blk | tov | fgm | fga | fg3m | fg3a | ftm | fta | oreb | dreb | pf | plus_minus
+0022300061 | 202704 | 1610612743 | 24 | 8 | 3 | 1 | 1 | 0 | 2 | 3 | 8 | 2 | 5 | 0 | 0 | 0 | 3 | 0 | 11
+0022300061 | 203932 | 1610612743 | 35 | 15 | 7 | 5 | 2 | 1 | 0 | 7 | 11 | 1 | 2 | 0 | 0 | 2 | 5 | 0 | 6
+0022300061 | 203999 | 1610612743 | 36 | 29 | 13 | 11 | 1 | 1 | 2 | 12 | 22 | 3 | 5 | 2 | 4 | 3 | 10 | 2 | 15
+*/

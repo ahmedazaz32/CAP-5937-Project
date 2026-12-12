@@ -1,0 +1,114 @@
+{
+ "fl_route_count": {
+  "sql": "SELECT COUNT(*) AS n_flights\nFROM flights f\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": ""
+ },
+ "fl_avg_dep_delay_airline": {
+  "sql": "SELECT ROUND(AVG(f.dep_delay), 1) AS avg_dep_delay\nFROM flights f\nWHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.cancelled = 0 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Filters cancelled = 0 explicitly (545 cancelled rows still carry a dep_delay); diverted flights kept. Airline matched by carrier code {c}."
+ },
+ "fl_cancel_count_month": {
+  "sql": "SELECT COUNT(*) AS n_cancelled\nFROM flights f\nWHERE f.origin = '{o}' AND f.cancelled = 1 AND substr(f.flight_date, 1, 7) = '2025-{mm}'",
+  "note": ""
+ },
+ "fl_cancel_rate_airline": {
+  "sql": "SELECT ROUND(100.0 * SUM(f.cancelled) / COUNT(*), 2) AS cancel_pct\nFROM flights f\nWHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Denominator = all scheduled departures of the carrier from {o}, cancelled included."
+ },
+ "fl_late_arrival_pct": {
+  "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN f.arr_delay >= 15 THEN 1 ELSE 0 END) / COUNT(*), 1) AS late_pct\nFROM flights f\nWHERE f.dest = '{d}' AND f.cancelled = 0 AND f.diverted = 0 AND substr(f.flight_date, 1, 7) = '2025-{mm}'",
+  "note": "Late = arr_delay >= 15 (identical to arr_delayed_15 = 1 in the data); cancelled and diverted excluded from the denominator."
+ },
+ "fl_max_arr_delay_route": {
+  "sql": "SELECT MAX(f.arr_delay) AS max_arr_delay\nFROM flights f\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Cancelled/diverted flights have NULL arr_delay so MAX ignores them."
+ },
+ "fl_avg_distance_airline": {
+  "sql": "SELECT ROUND(AVG(f.distance), 1) AS avg_distance\nFROM flights f\nWHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "\"All flights scheduled\" read as including cancelled flights."
+ },
+ "fl_weather_delay_sum": {
+  "sql": "SELECT COALESCE(SUM(f.weather_delay), 0) AS total_weather_delay\nFROM flights f\nWHERE f.dest = '{d}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'",
+  "note": "Returns 0 (not NULL) when no weather delay was recorded."
+ },
+ "fl_top_airline_dep_delay": {
+  "sql": "WITH c AS (\n  SELECT f.carrier_code, RANK() OVER (ORDER BY AVG(f.dep_delay) {dir}) AS rnk\n  FROM flights f\n  WHERE f.origin = '{o}' AND f.cancelled = 0 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY f.carrier_code\n  HAVING COUNT(*) >= {n}\n)\nSELECT a.airline_name\nFROM c JOIN airlines a ON a.carrier_code = c.carrier_code\nWHERE c.rnk = 1\nORDER BY a.airline_name",
+  "note": "Threshold {n} counts non-cancelled departures (\"such departures\"); ties at the top return all tied airlines; returns airline_name from the airlines table (e.g. \"United Air Lines Inc.\")."
+ },
+ "fl_top_dest_month": {
+  "sql": "WITH c AS (\n  SELECT f.dest, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.origin = '{o}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'\n  GROUP BY f.dest\n)\nSELECT dest FROM c WHERE cnt = (SELECT MAX(cnt) FROM c) ORDER BY dest",
+  "note": "Counts all scheduled flights including cancelled; ties return all tied codes."
+ },
+ "fl_worst_weekday_airline": {
+  "sql": "WITH c AS (\n  SELECT f.day_of_week, AVG(f.dep_delay) AS avg_delay\n  FROM flights f\n  WHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.cancelled = 0 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY f.day_of_week\n)\nSELECT day_of_week FROM c WHERE avg_delay = (SELECT MAX(avg_delay) FROM c) ORDER BY day_of_week",
+  "note": "Ties return all tied day numbers."
+ },
+ "fl_month_most_cancel_airline": {
+  "sql": "WITH c AS (\n  SELECT CAST(substr(f.flight_date, 6, 2) AS INTEGER) AS month_num, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.cancelled = 1 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY month_num\n)\nSELECT month_num FROM c WHERE cnt = (SELECT MAX(cnt) FROM c) ORDER BY month_num",
+  "note": "Month returned as an integer 1-12; ties return all tied months."
+ },
+ "fl_distinct_airlines_route": {
+  "sql": "SELECT COUNT(DISTINCT f.carrier_code) AS n_airlines\nFROM flights f\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Counts carriers with any scheduled flight on the route (cancelled included); in this data no carrier/route has only cancelled flights, so \"actually operated\" gives the same result."
+ },
+ "fl_airlines_over_n_route": {
+  "sql": "SELECT a.airline_name\nFROM flights f JOIN airlines a ON a.carrier_code = f.carrier_code\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\nGROUP BY f.carrier_code, a.airline_name\nHAVING COUNT(*) > {n}\nORDER BY a.airline_name",
+  "note": "Strictly more than {n} scheduled flights, cancelled included; one row per airline (airline_name from the airlines table)."
+ },
+ "fl_fl_airport_cancel_rate": {
+  "sql": "WITH c AS (\n  SELECT f.origin, RANK() OVER (ORDER BY 1.0 * SUM(f.cancelled) / COUNT(*) {dir}) AS rnk\n  FROM flights f JOIN airports ap ON ap.airport_code = f.origin\n  WHERE ap.state_code = 'FL' AND substr(f.flight_date, 1, 7) = '2025-{mm}'\n  GROUP BY f.origin\n  HAVING COUNT(*) >= {n}\n)\nSELECT origin FROM c WHERE rnk = 1 ORDER BY origin",
+  "note": "Florida airports = airports.state_code = FL as origin; threshold counts all scheduled departures (cancelled included); ties return all tied airports (real tie exists: May lowest -> PGD and PIE, both 0%)."
+ },
+ "fl_longest_taxi_out": {
+  "sql": "WITH c AS (\n  SELECT f.carrier_code, RANK() OVER (ORDER BY AVG(f.taxi_out) DESC) AS rnk\n  FROM flights f\n  WHERE f.origin = '{o}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'\n  GROUP BY f.carrier_code\n  HAVING COUNT(*) >= {n}\n)\nSELECT a.airline_name\nFROM c JOIN airlines a ON a.carrier_code = c.carrier_code\nWHERE c.rnk = 1\nORDER BY a.airline_name",
+  "note": "Threshold counts all scheduled departures (cancelled included); AVG(taxi_out) over rows with a recorded taxi_out (cancelled flights that taxied out are included; no change on the examples); ties return all tied airlines."
+ },
+ "fl_early_departures": {
+  "sql": "SELECT COUNT(*) AS n_flights\nFROM flights f\nWHERE f.origin = '{o}' AND f.sched_dep_time < '{hhmm}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'",
+  "note": "Uses sched_dep_time < {hhmm} (strictly before, string compare on HHMM); cancelled flights included since the question is about scheduled departures."
+ },
+ "fl_weekend_arr_delay_route": {
+  "sql": "SELECT ROUND(AVG(f.arr_delay), 1) AS avg_arr_delay\nFROM flights f\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.day_of_week IN (6, 7) AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Weekend = day_of_week IN (6, 7); AVG over non-NULL arr_delay, i.e. cancelled and diverted flights excluded."
+ },
+ "fl_top_cancel_reason": {
+  "sql": "WITH c AS (\n  SELECT f.cancellation_code, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.cancelled = 1 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY f.cancellation_code\n)\nSELECT r.reason\nFROM c JOIN cancellation_reasons r ON r.code = c.cancellation_code\nWHERE c.cnt = (SELECT MAX(cnt) FROM c)\nORDER BY r.reason",
+  "note": "Returns the reason text (e.g. \"Weather\") from cancellation_reasons, not the code; ties return all tied reasons."
+ },
+ "fl_top3_dests": {
+  "sql": "SELECT f.dest\nFROM flights f\nWHERE f.origin = '{o}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'\nGROUP BY f.dest\nORDER BY COUNT(*) DESC, f.dest\nLIMIT 3",
+  "note": "Counts all scheduled flights including cancelled; ordered by count DESC, ties broken alphabetically by code."
+ },
+ "fl_busiest_tail": {
+  "sql": "WITH c AS (\n  SELECT f.tail_number, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.origin = '{o}' AND f.cancelled = 0 AND f.tail_number IS NOT NULL AND substr(f.flight_date, 1, 7) = '2025-{mm}'\n  GROUP BY f.tail_number\n)\nSELECT tail_number FROM c WHERE cnt = (SELECT MAX(cnt) FROM c) ORDER BY tail_number",
+  "note": "Excludes cancelled flights and NULL tail numbers; ties return all tied tails."
+ },
+ "fl_flights_to_state": {
+  "sql": "SELECT COUNT(*) AS n_flights\nFROM flights f JOIN airports ap ON ap.airport_code = f.dest\nWHERE f.origin = '{o}' AND ap.state_name = '{state}' AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Matched on airports.state_name of the destination; cancelled flights included (scheduled)."
+ },
+ "fl_compare_airlines_route": {
+  "sql": "WITH c AS (\n  SELECT f.carrier_code, RANK() OVER (ORDER BY AVG(f.arr_delay) ASC) AS rnk\n  FROM flights f\n  WHERE f.origin = '{o}' AND f.dest = '{d}' AND f.carrier_code IN ('{c1}', '{c2}')\n    AND f.arr_delay IS NOT NULL AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY f.carrier_code\n)\nSELECT a.airline_name\nFROM c JOIN airlines a ON a.carrier_code = c.carrier_code\nWHERE c.rnk = 1\nORDER BY a.airline_name",
+  "note": "Average over non-NULL arr_delay (cancelled/diverted excluded); answer is airline_name from the airlines table (e.g. \"Spirit Air Lines\"), not the {a1}/{a2} wording; ties return both."
+ },
+ "fl_total_distance_fl": {
+  "sql": "SELECT SUM(f.distance) AS total_miles\nFROM flights f JOIN airports ap ON ap.airport_code = f.origin\nWHERE ap.state_code = 'FL' AND f.carrier_code = '{c}' AND f.cancelled = 0 AND substr(f.flight_date, 1, 7) = '2025-{mm}'",
+  "note": "Florida = origin airport state_code FL; non-cancelled only, diverted flights kept with their scheduled route distance."
+ },
+ "fl_date_most_cancel": {
+  "sql": "WITH c AS (\n  SELECT f.flight_date, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.cancelled = 1 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'\n  GROUP BY f.flight_date\n)\nSELECT flight_date FROM c WHERE cnt = (SELECT MAX(cnt) FROM c) ORDER BY flight_date",
+  "note": "Ties return all tied dates."
+ },
+ "fl_diverted_route": {
+  "sql": "SELECT COUNT(*) AS n_diverted\nFROM flights f\nWHERE f.origin = '{o}' AND f.dest = '{d}' AND f.diverted = 1 AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": ""
+ },
+ "fl_early_departure_share": {
+  "sql": "SELECT ROUND(100.0 * SUM(CASE WHEN f.dep_delay < 0 THEN 1 ELSE 0 END) / COUNT(*), 1) AS early_pct\nFROM flights f\nWHERE f.carrier_code = '{c}' AND f.origin = '{o}' AND f.dep_delay IS NOT NULL AND f.flight_date BETWEEN '2025-01-01' AND '2025-12-31'",
+  "note": "Denominator = all of the carrier's rows from {o} with non-NULL dep_delay, read literally (this includes the few cancelled flights with a recorded dep_delay; no change on the examples). Early = dep_delay < 0."
+ },
+ "fl_busiest_airline_month": {
+  "sql": "WITH c AS (\n  SELECT f.carrier_code, COUNT(*) AS cnt\n  FROM flights f\n  WHERE f.origin = '{o}' AND substr(f.flight_date, 1, 7) = '2025-{mm}'\n  GROUP BY f.carrier_code\n)\nSELECT a.airline_name\nFROM c JOIN airlines a ON a.carrier_code = c.carrier_code\nWHERE c.cnt = (SELECT MAX(cnt) FROM c)\nORDER BY a.airline_name",
+  "note": "Counts all scheduled departures including cancelled; ties return all tied airlines; airline_name from the airlines table."
+ }
+}

@@ -1,0 +1,71 @@
+CREATE TABLE movies (             -- one row per feature film with at least 10,000 IMDb user ratings
+  movie_id TEXT PRIMARY KEY,      -- IMDb id, e.g. 'tt0111161'
+  title TEXT NOT NULL,            -- e.g. 'The Shawshank Redemption'
+  original_title TEXT NOT NULL,   -- title in the original language, e.g. 'Le fabuleux destin d''Amélie Poulain'
+  release_year INTEGER,           -- e.g. 1994
+  runtime_minutes INTEGER,
+  avg_rating REAL NOT NULL,       -- average IMDb user rating, 1.0 to 10.0
+  num_votes INTEGER NOT NULL      -- number of IMDb user ratings (snapshot taken 2026-12-07)
+);
+
+/* 3 example rows from movies:
+movie_id | title | original_title | release_year | runtime_minutes | avg_rating | num_votes
+tt0004972 | The Birth of a Nation | The Birth of a Nation | 1915 | 195 | 6.0 | 28727
+tt0006864 | Intolerance | Intolerance: Love's Struggle Throughout the Ages | 1916 | 210 | 7.6 | 18298
+tt0009968 | Broken Blossoms | Broken Blossoms or The Yellow Man and the Girl | 1919 | 90 | 7.2 | 11950
+*/
+
+CREATE TABLE genres (
+  genre_id INTEGER PRIMARY KEY,
+  genre_name TEXT NOT NULL        -- e.g. 'Drama', 'Sci-Fi', 'Animation'
+);
+
+/* 3 example rows from genres:
+genre_id | genre_name
+1 | Action
+2 | Adventure
+3 | Animation
+*/
+
+CREATE TABLE movie_genres (       -- links movies to genres; each movie has 1 to 3 genres
+  movie_id TEXT NOT NULL REFERENCES movies(movie_id),
+  genre_id INTEGER NOT NULL REFERENCES genres(genre_id),
+  PRIMARY KEY (movie_id, genre_id)
+);
+
+/* 3 example rows from movie_genres:
+movie_id | genre_id
+tt0004972 | 8
+tt0004972 | 22
+tt0006864 | 8
+*/
+
+CREATE TABLE people (
+  person_id TEXT PRIMARY KEY,     -- IMDb id, e.g. 'nm0000209'
+  name TEXT NOT NULL,             -- e.g. 'Tim Robbins'
+  birth_year INTEGER,             -- NULL if unknown
+  death_year INTEGER              -- NULL if still alive or unknown
+);
+
+/* 3 example rows from people:
+person_id | name | birth_year | death_year
+nm0000001 | Fred Astaire | 1899 | 1987
+nm0000002 | Lauren Bacall | 1924 | 2014
+nm0000003 | Brigitte Bardot | 1934 | 2025
+*/
+
+CREATE TABLE credits (            -- who worked on which movie, and in what role; one row per person per role per movie
+  movie_id TEXT NOT NULL REFERENCES movies(movie_id),
+  person_id TEXT NOT NULL REFERENCES people(person_id),
+  role TEXT NOT NULL,             -- 'actor', 'actress', 'director', 'writer', 'producer', 'composer', 'cinematographer' or 'editor'
+  cast_order INTEGER,             -- billing position among the main cast (1 = listed first); NULL for roles other than actor/actress
+  character_name TEXT,            -- character played, e.g. 'Andy Dufresne' (several joined with '; '); NULL for roles other than actor/actress
+  PRIMARY KEY (movie_id, person_id, role)
+);
+
+/* 3 example rows from credits:
+movie_id | person_id | role | cast_order | character_name
+tt0004972 | nm0001273 | actress | 1 | Elsie - Stoneman's Daughter
+tt0004972 | nm0017488 | actress | 5 | Lydia Brown - Stoneman's Mulatto Housekeeper
+tt0004972 | nm0178270 | actress | 4 | Margaret Cameron - The Elder Sister
+*/
