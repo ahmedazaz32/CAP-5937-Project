@@ -1,0 +1,8 @@
+{
+ "threshold": 0.75,
+ "rule": "highest training accuracy (ties: smaller threshold)",
+ "train_accuracy": 0.7925,
+ "train_escalated_share": 0.53,
+ "train_verifier_only": 0.635,
+ "train_32b_only": 0.72
+}

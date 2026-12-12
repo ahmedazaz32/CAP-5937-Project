@@ -1,0 +1,7 @@
+test_set,a,b,only_a_right,only_b_right,p_value,p_holm
+in_domain,3B + verifier (no escalation),32B alone,39,112,2.27145028360026e-09,4.54290056720052e-09
+in_domain,3B + verifier (no escalation),agent with escalation,18,96,4.721433127339268e-14,1.4164299382017805e-13
+in_domain,32B alone,agent with escalation,16,21,0.5113757815852296,0.5113757815852296
+out_of_domain,3B + verifier (no escalation),32B alone,36,80,5.400450526905096e-05,0.00010800901053810191
+out_of_domain,3B + verifier (no escalation),agent with escalation,14,65,5.194941262584353e-09,1.558482378775306e-08
+out_of_domain,32B alone,agent with escalation,15,22,0.3240086000878364,0.3240086000878364
