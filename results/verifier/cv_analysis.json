@@ -1,0 +1,119 @@
+{
+ "mcnemar_vs_majority": {
+  "logistic_regression": {
+   "only_verifier_right": 24,
+   "only_majority_right": 13,
+   "p_value": 0.09887174959294498
+  },
+  "random_forest": {
+   "only_verifier_right": 24,
+   "only_majority_right": 9,
+   "p_value": 0.013530986849218607
+  },
+  "xgboost": {
+   "only_verifier_right": 26,
+   "only_majority_right": 6,
+   "p_value": 0.0005350527353584766
+  },
+  "lightgbm": {
+   "only_verifier_right": 24,
+   "only_majority_right": 8,
+   "p_value": 0.0070003666914999485
+  },
+  "mlp": {
+   "only_verifier_right": 26,
+   "only_majority_right": 9,
+   "p_value": 0.005988120567053557
+  }
+ },
+ "ablation": {
+  "all features": {
+   "pick_accuracy": 0.635,
+   "roc_auc": 0.9562833036328052
+  },
+  "without exe_": {
+   "pick_accuracy": 0.605,
+   "roc_auc": 0.9216086667162892
+  },
+  "without agr_": {
+   "pick_accuracy": 0.5925,
+   "roc_auc": 0.9152593578556072
+  },
+  "without qs_": {
+   "pick_accuracy": 0.6225,
+   "roc_auc": 0.9543102617878989
+  },
+  "without sql_": {
+   "pick_accuracy": 0.625,
+   "roc_auc": 0.9530952401802172
+  }
+ },
+ "top_features": {
+  "agr_same_answer": 0.1711,
+  "agr_is_most_common": 0.112,
+  "exe_empty": 0.0977,
+  "agr_same_frac": 0.0851,
+  "exe_rows_log": 0.0491,
+  "exe_error": 0.0432,
+  "qs_literals_exist": 0.0418,
+  "exe_seconds_log": 0.0343,
+  "exe_null_frac": 0.0342,
+  "sql_int_div_risk": 0.0222,
+  "agr_distinct_answers": 0.0169,
+  "exe_all_zero": 0.0154,
+  "qs_intent_mismatches": 0.014,
+  "sql_group_by": 0.0137,
+  "qs_q_most": 0.0131
+ },
+ "trigger": [
+  {
+   "threshold": 0.1,
+   "flagged": 49,
+   "flagged_with_wrong_pick": 47,
+   "flagged_with_no_right_candidate": 47,
+   "wrong_picks_not_flagged": 99
+  },
+  {
+   "threshold": 0.2,
+   "flagged": 73,
+   "flagged_with_wrong_pick": 59,
+   "flagged_with_no_right_candidate": 56,
+   "wrong_picks_not_flagged": 87
+  },
+  {
+   "threshold": 0.3,
+   "flagged": 103,
+   "flagged_with_wrong_pick": 81,
+   "flagged_with_no_right_candidate": 72,
+   "wrong_picks_not_flagged": 65
+  },
+  {
+   "threshold": 0.4,
+   "flagged": 127,
+   "flagged_with_wrong_pick": 98,
+   "flagged_with_no_right_candidate": 83,
+   "wrong_picks_not_flagged": 48
+  },
+  {
+   "threshold": 0.5,
+   "flagged": 152,
+   "flagged_with_wrong_pick": 110,
+   "flagged_with_no_right_candidate": 91,
+   "wrong_picks_not_flagged": 36
+  },
+  {
+   "threshold": 0.6,
+   "flagged": 166,
+   "flagged_with_wrong_pick": 117,
+   "flagged_with_no_right_candidate": 96,
+   "wrong_picks_not_flagged": 29
+  },
+  {
+   "threshold": 0.7,
+   "flagged": 189,
+   "flagged_with_wrong_pick": 121,
+   "flagged_with_no_right_candidate": 99,
+   "wrong_picks_not_flagged": 25
+  }
+ ]
+}

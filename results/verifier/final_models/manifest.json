@@ -1,0 +1,111 @@
+{
+ "trained_on": "all 400 training questions (split == 'train')",
+ "rows": 2000,
+ "features": [
+  "exe_error",
+  "exe_timeout",
+  "exe_empty",
+  "exe_rows_log",
+  "exe_one_row",
+  "exe_cols",
+  "exe_null_frac",
+  "exe_all_zero",
+  "exe_truncated",
+  "exe_seconds_log",
+  "exe_numeric_answer",
+  "exe_pct_looks_fraction",
+  "agr_same_answer",
+  "agr_same_frac",
+  "agr_is_most_common",
+  "agr_distinct_answers",
+  "agr_ok_in_group",
+  "qs_has_numbers",
+  "qs_numbers_in_sql",
+  "qs_has_names",
+  "qs_names_in_sql",
+  "qs_name_words_in_sql",
+  "qs_literals",
+  "qs_literals_exist",
+  "qs_literal_missing",
+  "qs_q_avg",
+  "qs_missing_avg",
+  "qs_q_count",
+  "qs_missing_count",
+  "qs_q_sum",
+  "qs_missing_sum",
+  "qs_q_pct",
+  "qs_missing_pct",
+  "qs_q_distinct",
+  "qs_missing_distinct",
+  "qs_q_most",
+  "qs_missing_most",
+  "qs_q_least",
+  "qs_missing_least",
+  "qs_intent_mismatches",
+  "qs_q_list",
+  "sql_joins",
+  "sql_group_by",
+  "sql_having",
+  "sql_order_by",
+  "sql_limit",
+  "sql_subqueries",
+  "sql_distinct",
+  "sql_case",
+  "sql_like",
+  "sql_select_star",
+  "sql_conditions",
+  "sql_length_log",
+  "sql_int_div_risk"
+ ],
+ "training_rows_sha1": "9a84ee0535b0b4bc850b2c5d84921d1642c1ba03",
+ "date": "2026-12-11",
+ "models": {
+  "logistic_regression": {
+   "params": {
+    "C": 10.0
+   },
+   "cv_pick_accuracy": 0.6125,
+   "solver_iterations": 75,
+   "file": "final_models/logistic_regression.joblib"
+  },
+  "random_forest": {
+   "params": {
+    "max_depth": 12,
+    "min_samples_leaf": 5
+   },
+   "cv_pick_accuracy": 0.6225,
+   "file": "final_models/random_forest.joblib"
+  },
+  "xgboost": {
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "n_estimators": 400
+   },
+   "cv_pick_accuracy": 0.635,
+   "file": "final_models/xgboost.joblib"
+  },
+  "lightgbm": {
+   "params": {
+    "num_leaves": 15,
+    "learning_rate": 0.03,
+    "n_estimators": 200
+   },
+   "cv_pick_accuracy": 0.625,
+   "file": "final_models/lightgbm.joblib"
+  },
+  "mlp": {
+   "params": {
+    "hidden": [
+     64,
+     32
+    ],
+    "alpha": 1.0
+   },
+   "cv_pick_accuracy": 0.6275,
+   "epochs_run": 39,
+   "best_epoch_kept": 28,
+   "file": "final_models/mlp.joblib"
+  }
+ }
+}

@@ -1,0 +1,33 @@
+model,params,pick_accuracy,roc_auc
+logistic_regression,"{""C"": 0.01}",0.605,0.9371368617852718
+logistic_regression,"{""C"": 0.1}",0.61,0.9295511863427193
+logistic_regression,"{""C"": 1.0}",0.6075,0.9312478381372296
+logistic_regression,"{""C"": 10.0}",0.6125,0.9250315248849561
+random_forest,"{""max_depth"": null, ""min_samples_leaf"": 1}",0.62,0.9503937326777324
+random_forest,"{""max_depth"": null, ""min_samples_leaf"": 5}",0.6225,0.9482450052760397
+random_forest,"{""max_depth"": 6, ""min_samples_leaf"": 1}",0.62,0.9506723119562505
+random_forest,"{""max_depth"": 6, ""min_samples_leaf"": 5}",0.6125,0.9479494594795768
+random_forest,"{""max_depth"": 12, ""min_samples_leaf"": 1}",0.62,0.9522118866330109
+random_forest,"{""max_depth"": 12, ""min_samples_leaf"": 5}",0.6225,0.9485985656177345
+xgboost,"{""max_depth"": 3, ""learning_rate"": 0.03, ""n_estimators"": 200}",0.6275,0.9560534346800006
+xgboost,"{""max_depth"": 3, ""learning_rate"": 0.03, ""n_estimators"": 400}",0.635,0.9562833036328052
+xgboost,"{""max_depth"": 3, ""learning_rate"": 0.1, ""n_estimators"": 200}",0.63,0.9563703254506527
+xgboost,"{""max_depth"": 3, ""learning_rate"": 0.1, ""n_estimators"": 400}",0.62,0.951672789207981
+xgboost,"{""max_depth"": 5, ""learning_rate"": 0.03, ""n_estimators"": 200}",0.63,0.9578310879150229
+xgboost,"{""max_depth"": 5, ""learning_rate"": 0.03, ""n_estimators"": 400}",0.62,0.956289871317171
+xgboost,"{""max_depth"": 5, ""learning_rate"": 0.1, ""n_estimators"": 200}",0.6275,0.9546829778756606
+xgboost,"{""max_depth"": 5, ""learning_rate"": 0.1, ""n_estimators"": 400}",0.6125,0.9490030255132645
+lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.03, ""n_estimators"": 200}",0.6175,0.9568081710750423
+lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.03, ""n_estimators"": 400}",0.6225,0.9551624188343674
+lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.1, ""n_estimators"": 200}",0.615,0.9506777850265553
+lightgbm,"{""num_leaves"": 7, ""learning_rate"": 0.1, ""n_estimators"": 400}",0.6075,0.9473769763256871
+lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.03, ""n_estimators"": 200}",0.625,0.9571611841097066
+lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.03, ""n_estimators"": 400}",0.615,0.9552291902920867
+lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.1, ""n_estimators"": 200}",0.6125,0.9484633807812042
+lightgbm,"{""num_leaves"": 15, ""learning_rate"": 0.1, ""n_estimators"": 400}",0.61,0.9400408728890368
+mlp,"{""hidden"": [32], ""alpha"": 0.0001}",0.6025,0.9222829489778493
+mlp,"{""hidden"": [32], ""alpha"": 0.01}",0.6025,0.9222512051700812
+mlp,"{""hidden"": [32], ""alpha"": 1.0}",0.605,0.9207537731346681
+mlp,"{""hidden"": [64, 32], ""alpha"": 0.0001}",0.6225,0.9354927514656882
+mlp,"{""hidden"": [64, 32], ""alpha"": 0.01}",0.625,0.9364133218909676
+mlp,"{""hidden"": [64, 32], ""alpha"": 1.0}",0.6275,0.9415437779947546

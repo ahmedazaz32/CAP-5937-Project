@@ -1,0 +1,111 @@
+{
+ "baselines_train": {
+  "first_candidate": 0.33,
+  "random_candidate": 0.35300000000000004,
+  "majority_vote": 0.585,
+  "oracle_any_right": 0.7175
+ },
+ "best": {
+  "logistic_regression": {
+   "params": {
+    "C": 10.0
+   },
+   "pick_accuracy": 0.6125,
+   "roc_auc": 0.9250315248849561
+  },
+  "random_forest": {
+   "params": {
+    "max_depth": 12,
+    "min_samples_leaf": 5
+   },
+   "pick_accuracy": 0.6225,
+   "roc_auc": 0.9485985656177345
+  },
+  "xgboost": {
+   "params": {
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "n_estimators": 400
+   },
+   "pick_accuracy": 0.635,
+   "roc_auc": 0.9562833036328052
+  },
+  "lightgbm": {
+   "params": {
+    "num_leaves": 15,
+    "learning_rate": 0.03,
+    "n_estimators": 200
+   },
+   "pick_accuracy": 0.625,
+   "roc_auc": 0.9571611841097066
+  },
+  "mlp": {
+   "params": {
+    "hidden": [
+     64,
+     32
+    ],
+    "alpha": 1.0
+   },
+   "pick_accuracy": 0.6275,
+   "roc_auc": 0.9415437779947546
+  }
+ },
+ "folds": "5 folds grouped by question pattern",
+ "features": [
+  "exe_error",
+  "exe_timeout",
+  "exe_empty",
+  "exe_rows_log",
+  "exe_one_row",
+  "exe_cols",
+  "exe_null_frac",
+  "exe_all_zero",
+  "exe_truncated",
+  "exe_seconds_log",
+  "exe_numeric_answer",
+  "exe_pct_looks_fraction",
+  "agr_same_answer",
+  "agr_same_frac",
+  "agr_is_most_common",
+  "agr_distinct_answers",
+  "agr_ok_in_group",
+  "qs_has_numbers",
+  "qs_numbers_in_sql",
+  "qs_has_names",
+  "qs_names_in_sql",
+  "qs_name_words_in_sql",
+  "qs_literals",
+  "qs_literals_exist",
+  "qs_literal_missing",
+  "qs_q_avg",
+  "qs_missing_avg",
+  "qs_q_count",
+  "qs_missing_count",
+  "qs_q_sum",
+  "qs_missing_sum",
+  "qs_q_pct",
+  "qs_missing_pct",
+  "qs_q_distinct",
+  "qs_missing_distinct",
+  "qs_q_most",
+  "qs_missing_most",
+  "qs_q_least",
+  "qs_missing_least",
+  "qs_intent_mismatches",
+  "qs_q_list",
+  "sql_joins",
+  "sql_group_by",
+  "sql_having",
+  "sql_order_by",
+  "sql_limit",
+  "sql_subqueries",
+  "sql_distinct",
+  "sql_case",
+  "sql_like",
+  "sql_select_star",
+  "sql_conditions",
+  "sql_length_log",
+  "sql_int_div_risk"
+ ]
+}
